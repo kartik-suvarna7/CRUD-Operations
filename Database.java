@@ -8,50 +8,48 @@ public class Database {
     private static String url = "jdbc:mysql://localhost:3306/student_db";
     private static String username = "java_user";
     private static String password = "StrongPassword123!";
-
-    public class Menu{
-        static Scanner sc= new Scanner(System.in);
-        public static void displayMenu(){
-            int choice=0;
-            while(choice!=6){
-                System.out.println("\n====Student Management System====");
-                System.out.println("1.Add student");
-                System.out.println("2.Display all students");
-                System.out.println("3.Search student by Id");
-                System.out.println("4.Update student email");
-                System.out.println("5.Delete student");
-                System.out.println("6.Exit");
-
-                System.out.println("Enter your choice:");
-                choice= sc.nextInt();
-                switch (choice){
-                    case 1:
-                        addStudent();
-                        break;
-                    case 2:
-                        displayStudent();
-                        break;
-                    case 3:
-                        searchStudent();
-                        break;
-                    case 4:
-                        updateStudentEmail();
-                        break;
-                    case 5:
-                        deleteStudent();
-                        break;
-                    case 6:
-                        System.out.println("Exiting Student Management System.");
-                        break;
-                    default:
-                        System.out.println("Invalid choice.Please try again.");
-                        break;
-                }
-            }
+    public static void main(String[] args) {
+        try (Scanner scanner = new Scanner(System.in)) {
+            displayMenu();
         }
     }
-    public static void main(String[] args) {
-        Menu.displayMenu();
+    public static void displayMenu() {
+        int choice = 0;
+        while (choice != 6) {
+            System.out.println("\n====Student Management System====");
+            System.out.println("1.Add student");
+            System.out.println("2.Display all students");
+            System.out.println("3.Search student by Id");
+            System.out.println("4.Update student email");
+            System.out.println("5.Delete student");
+            System.out.println("6.Exit");
+
+            System.out.println("Enter your choice:");
+            choice = sc.nextInt();
+            switch (choice) {
+                case 1:
+                    addStudent();
+                    break;
+                case 2:
+                    displayStudent();
+                    break;
+                case 3:
+                    searchStudent();
+                    break;
+                case 4:
+                    updateStudentEmail();
+                    break;
+                case 5:
+                    deleteStudent();
+                    break;
+                case 6:
+                    System.out.println("Exiting Student Management System.");
+                    break;
+                default:
+                    System.out.println("Invalid choice.Please try again.");
+                    break;
+            }
+        }
     }
             public static void addStudent () {
                 String query = "INSERT INTO students" + "(Student_Id,First_Name,Last_Name,Age,Course,Email)" + " VALUES(?,?,?,?,?,?)";
@@ -59,19 +57,14 @@ public class Database {
                         Connection conn = DriverManager.getConnection(url, username, password);
                         PreparedStatement ps = conn.prepareStatement(query)) {
                     System.out.println("Enter Student Id:");
-                    int id = sc.nextInt();
-                    sc.nextLine();
-                    System.out.println("Enter First Name:");
-                    String first = sc.nextLine();
-                    System.out.println("Enter Last Name:");
-                    String last = sc.nextLine();
+                    int id = getValidId();
+                    String first = getValidName("Enter First Name:");
+                    String last = getValidName("Enter Last Name:");
                     System.out.println("Enter Age:");
-                    int age = sc.nextInt();
-                    sc.nextLine();
-                    System.out.println("Enter Course:");
-                    String course = sc.nextLine();
+                    int age = getValidAge();
+                    String course = getValidName("Enter Course");
                     System.out.println("Email:");
-                    String Email = sc.nextLine();
+                    String Email = getValidEmail();
 
                     ps.setInt(1, id);
                     ps.setString(2, first);
@@ -84,11 +77,9 @@ public class Database {
 
                     System.out.println("Student record added successfully");
                 }catch(SQLException e){
-                    System.out.println("Error:" + e.getMessage());
-
+                    handleSqlException("adding student",e);
                 }
             }
-
         public static void displayStudent () {
         String query="SELECT * FROM students";
             try (
@@ -107,13 +98,13 @@ public class Database {
                     System.out.println("Id:"+id+",First_Name:"+first+",Last_Name:"+last+",Age:"+age+",Course:"+course+",Email:"+email);
                 }
             }catch(SQLException e){
-                System.out.println("Error:" + e.getMessage());
+                handleSqlException("retrieving students", e);
             }
 
         }
         public static void searchStudent(){
             System.out.println("Enter Student Id:");
-            int id= sc.nextInt();
+            int id= getValidId();
         String query="SELECT * FROM students WHERE student_id=?";
         try( Connection conn = DriverManager.getConnection(url, username, password);
              PreparedStatement ps = conn.prepareStatement(query)) {
@@ -131,15 +122,14 @@ public class Database {
                 System.out.println("Student not found!");
             }
         }catch(SQLException e){
-            System.out.println("Error:" + e.getMessage());
+            handleSqlException("searching student by ID", e);
         }
         }
         public static void updateStudentEmail() {
             System.out.println("Enter student id:");
-            int id=sc.nextInt();
-            sc.nextLine();
+            int id=getValidId();
             System.out.println("Enter new email:");
-            String email= sc.nextLine();
+            String email= getValidEmail();
             String query = "UPDATE students SET email=? WHERE Student_Id=?";
             try (Connection conn = DriverManager.getConnection(url, username, password);
                  PreparedStatement ps = conn.prepareStatement(query)) {
@@ -153,13 +143,13 @@ public class Database {
                     System.out.println("Student id not found");
                 }
             } catch (SQLException e) {
-                System.out.println("Error:" + e.getMessage());
+                handleSqlException("updating student email",e);
             }
         }
     public static void deleteStudent(){
         System.out.println("Enter Student Id:");
-        int id = sc.nextInt();
-        sc.nextLine();
+        int id = getValidId();
+
         String query="DELETE FROM students WHERE Student_ID=?";
         try (Connection conn = DriverManager.getConnection(url, username, password);
              PreparedStatement ps = conn.prepareStatement(query)) {
@@ -172,7 +162,73 @@ public class Database {
                 System.out.println("Student record not found");
             }
         } catch (SQLException e) {
-            System.out.println("Error:" + e.getMessage());
+            handleSqlException("deleting student",e);
+        }
+    }
+    private static int getValidId(){
+        while(true) {
+            int id=0;
+            if (sc.hasNextInt()) {
+                id = sc.nextInt();
+                sc.nextLine();
+                if(id>0){
+                    return id;
+                }else{
+                    System.out.println("Id must be positive number.");
+                }
+            }else{
+                System.out.println("Invalid input.Please enter numbers only.");
+                sc.next();
+            }
+        }
+    }
+    private static int getValidAge(){
+        while(true) {
+            int age=0;
+            if (sc.hasNextInt()) {
+                age = sc.nextInt();
+                sc.nextLine();
+                if(age>=1 && age<=100){
+                    return age;
+                }else{
+                    System.out.println("Invalid Age.");
+                }
+            }else{
+                System.out.println("Invalid input.Please enter numbers only.");
+                sc.next();
+            }
+        }
+    }
+
+    public static String getValidName(String message){
+        while (true){
+            System.out.println(message);
+            String input =sc.nextLine().trim();
+            if(input.isEmpty()){
+                System.out.println("This field cannot be empty.Please enter a input.");
+            }else if  (!input.matches("^[A-Za-z]+$")){
+                System.out.println("Invalid input.Please enter letters only.");
+            }else{
+                System.out.println("Valid name:"+ input);
+                return input;
+            }
+        }
+    }
+    private static String getValidEmail(){
+        while(true) {
+            String email = sc.nextLine();
+            if(email.matches("[A-Za-z0-9._-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,6}")){
+                return email;
+            }else{
+                System.out.println("Invalid email.Please enter valid email address.");
+            }
+        }
+    }
+    private static void handleSqlException(String action, SQLException e) {
+        if (e.getErrorCode() == 1062) {
+            System.out.println("Error while " + action + ": A student with that ID or email already exists.");
+        } else {
+            System.out.println("Database error while " + action + ": " + e.getMessage());
         }
     }
 }
